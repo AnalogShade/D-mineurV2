@@ -115,7 +115,7 @@ class GameRenderer:
                     else:
                         # Cellule complètement révélée
                         pygame.draw.rect(surface, COLORS["CELL_REVEALED"], rect, border_radius=4)
-                        pygame.draw.rect(surface, (20, 24, 38), rect, width=1, border_radius=4)
+                        pygame.draw.rect(surface, COLORS.get("CELL_REVEALED_BORDER", (20, 24, 38)), rect, width=1, border_radius=4)
                     
                     # 2. Dessiner le contenu (chiffres ou mine)
                     # Seulement si l'animation a commencé pour éviter les pop instantanés
@@ -226,19 +226,22 @@ class GameRenderer:
         light_rect = light_surf.get_rect(center=rect.center)
         surface.blit(light_surf, light_rect)
 
-    def draw_hud_header(self, surface, current_difficulty):
-        """Dessine le panneau HUD supérieur contenant le titre Cyber."""
+    def draw_hud_header(self, surface, current_difficulty, current_level=1, current_theme_name="CYBERPUNK"):
+        """Dessine le panneau HUD supérieur avec titre adaptatif et niveau."""
         hud_rect = pygame.Rect(0, 0, surface.get_width(), HUD_HEIGHT)
         pygame.draw.rect(surface, COLORS["BG_HUD"], hud_rect)
         
         # Ligne de séparation néon
         pygame.draw.line(surface, COLORS["NEON_CYAN"], (0, HUD_HEIGHT), (surface.get_width(), HUD_HEIGHT), 2)
         
-        # Titre cyberpunk à gauche
-        title_surf = self.font_title.render("CYBER // DEMINEUR", True, COLORS["NEON_CYAN"])
+        # Titre thématique dynamique à gauche (ex: CYBER // DEMINEUR, FOREST // DEMINEUR)
+        from config import THEMES
+        theme_label = THEMES.get(current_theme_name, {}).get("label", "CYBER").upper()
+        title_surf = self.font_title.render(f"{theme_label} // DEMINEUR", True, COLORS["NEON_CYAN"])
         surface.blit(title_surf, (15, 12))
         
-        sub_title = self.font_hud_info.render(f"DETECTOR_MODE: ACTIVE // {current_difficulty}", True, COLORS["TEXT_MUTED"])
+        # Sous-titre adaptatif montrant la difficulté et le niveau de progression
+        sub_title = self.font_hud_info.render(f"DETECTOR_MODE: ACTIVE // {current_difficulty} // LVL {current_level}", True, COLORS["TEXT_MUTED"])
         surface.blit(sub_title, (15, 34))
 
     def draw_footer(self, surface):
@@ -251,7 +254,7 @@ class GameRenderer:
         
         # Arrière-plan du footer (légèrement plus sombre)
         footer_rect = pygame.Rect(0, footer_y + 1, surface.get_width(), FOOTER_HEIGHT - 1)
-        pygame.draw.rect(surface, (12, 13, 20), footer_rect)
+        pygame.draw.rect(surface, COLORS.get("BG_FOOTER", (12, 13, 20)), footer_rect)
         
         # Texte d'état décoratif cyberpunk à gauche
         status_text = self.font_hud_info.render("AUDIO_SYNTH // SYSTEM_READY", True, COLORS["TEXT_MUTED"])
@@ -285,12 +288,12 @@ class GameRenderer:
         panel_rect = pygame.Rect((w - panel_w) // 2, (h - panel_h) // 2 - 20, panel_w, panel_h)
         
         # Fond du panneau
-        pygame.draw.rect(surface, (16, 18, 28), panel_rect, border_radius=10)
+        pygame.draw.rect(surface, COLORS.get("PANEL_BG", (16, 18, 28)), panel_rect, border_radius=10)
         pygame.draw.rect(surface, neon_color, panel_rect, width=2, border_radius=10)
         
         # Double bordure décorative
         inner_rect = panel_rect.inflate(-8, -8)
-        pygame.draw.rect(surface, (30, 36, 54), inner_rect, width=1, border_radius=8)
+        pygame.draw.rect(surface, COLORS.get("PANEL_BORDER", (30, 36, 54)), inner_rect, width=1, border_radius=8)
 
         # Message principal (Glow effect)
         msg_glow = self.font_overlay.render(msg, True, neon_color)

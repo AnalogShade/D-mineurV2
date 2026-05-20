@@ -8,7 +8,7 @@ le chronomètre et la transition entre les différents niveaux de difficulté.
 import sys
 import time
 import pygame
-from config import COLORS, DIFFICULTIES, HUD_HEIGHT, FOOTER_HEIGHT, CELL_SIZE, CELL_PADDING
+from config import COLORS, DIFFICULTIES, HUD_HEIGHT, FOOTER_HEIGHT, CELL_SIZE, CELL_PADDING, THEME_ORDER, apply_theme
 from engine.board import Board
 from ui.renderer import GameRenderer
 from ui.particles import ParticleSystem
@@ -25,6 +25,12 @@ class CyberMinesweeper:
         
         # Initialisation du système de particules
         self.particles = ParticleSystem()
+        
+        # Initialisation du système de progression de niveau et de thèmes
+        self.current_level = 1
+        self.theme_index = 0
+        self.current_theme_name = THEME_ORDER[self.theme_index]
+        apply_theme(self.current_theme_name)
         
         # Difficulté par défaut : Débutant
         self.current_diff_name = "BEGINNER"
@@ -160,10 +166,16 @@ class CyberMinesweeper:
         self.sound_manager.set_volume(val)
 
     def change_difficulty(self, difficulty_name):
-        """Bascule le jeu sur une nouvelle difficulté et redimensionne la fenêtre."""
+        """Bascule le jeu sur une nouvelle difficulté, réinitialise la progression et redimensionne la fenêtre."""
         self.sound_manager.play("click")
         self.current_diff_name = difficulty_name
         diff_cfg = DIFFICULTIES[difficulty_name]
+        
+        # Réinitialiser la progression et le thème lors du choix d'une autre difficulté
+        self.current_level = 1
+        self.theme_index = 0
+        self.current_theme_name = THEME_ORDER[self.theme_index]
+        apply_theme(self.current_theme_name)
         
         # Réinitialiser la grille
         self.board.reset(diff_cfg["cols"], diff_cfg["rows"], diff_cfg["mines"])
@@ -289,8 +301,25 @@ class CyberMinesweeper:
         threading.Thread(target=run_tkinter, daemon=True).start()
 
     def restart_game(self):
-        """Réinitialise la partie courante sans changer de difficulté."""
+        """Réinitialise la partie courante. Gère la progression de niveau en cas de victoire et le retour à zéro en cas d'échec."""
         self.sound_manager.play("click")
+        
+        if self.board.victory:
+            # Victoire ! Progression vers le niveau et le thème suivants
+            self.current_level += 1
+            self.theme_index = (self.theme_index + 1) % len(THEME_ORDER)
+            self.current_theme_name = THEME_ORDER[self.theme_index]
+            apply_theme(self.current_theme_name)
+        elif self.board.game_over:
+            # Défaite ! Retour au niveau 1 et au thème Cyberpunk
+            self.current_level = 1
+            self.theme_index = 0
+            self.current_theme_name = THEME_ORDER[self.theme_index]
+            apply_theme(self.current_theme_name)
+            
+        # Re-calculer et re-positionner les boutons car les couleurs du thème ont changé
+        self.setup_window()
+        
         self.board.reset()
         self.elapsed_time = 0.0
         self.particles.clear()
@@ -428,7 +457,7 @@ class CyberMinesweeper:
             self.particles.draw(self.screen)
             
             # Dessiner le bandeau HUD
-            self.renderer.draw_hud_header(self.screen, self.current_diff_name)
+            self.renderer.draw_hud_header(self.screen, self.current_diff_name, self.current_level, self.current_theme_name)
             
             # Dessiner le pied de page (footer)
             self.renderer.draw_footer(self.screen)

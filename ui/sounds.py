@@ -65,16 +65,40 @@ class SoundManager:
                 data.append(val)
                 
         elif sound_type == "explosion":
-            # Explosion combinant bruit blanc et grondement grave
-            duration = 0.65
+            # Explosion cinématographique : impact percutant, sub-bass drop progressif et déclin chaleureux
+            duration = 1.2
             num_samples = int(sample_rate * duration)
+            phase = 0.0
+            rumble_phase = 0.0
             for i in range(num_samples):
                 t = i / sample_rate
-                envelope = math.exp(-t * 5.5) # Déclin exponentiel
-                # Mélange de bruit blanc (aléatoire) et grondement sinusoïdal de 60Hz
-                noise = random.uniform(-1.0, 1.0)
-                rumble = math.sin(2 * math.pi * 60 * t)
-                val = int(28000 * envelope * (noise * 0.75 + rumble * 0.25))
+                
+                # Enveloppe de bruit haute-fréquence très rapide (impact initial de l'explosion)
+                # s'estompe complètement après ~0.15 seconde pour ne pas agresser l'oreille
+                noise_env = math.exp(-t * 22.0)
+                noise_part = random.uniform(-1.0, 1.0) * noise_env * 0.3
+                
+                # Sub-bass sweep (fréquence qui glisse de 130Hz vers un grondement de 30Hz)
+                freq = 30.0 + 100.0 * math.exp(-t * 4.5)
+                phase += 2.0 * math.pi * freq / sample_rate
+                
+                # Deuxième oscillateur à très basse fréquence (25-40Hz) pour un grondement physique texturé
+                rumble_freq = 25.0 + 15.0 * math.exp(-t * 2.0)
+                rumble_phase += 2.0 * math.pi * rumble_freq / sample_rate
+                
+                # Déclin du corps de la basse (plus lent pour donner de l'ampleur et de la profondeur)
+                bass_env = math.exp(-t * 3.0)
+                bass_part = (math.sin(phase) * 0.65 + math.sin(rumble_phase) * 0.35) * bass_env
+                
+                # Mixage et application d'une saturation analogique douce (tanh)
+                # pour lier le son et éviter tout écrêtage numérique agressif
+                mix = noise_part + bass_part
+                saturated = math.tanh(mix * 1.1)
+                
+                # Fondu de fermeture (fade-out) à la toute fin pour éviter les clics
+                fade_out = 1.0 if t < 1.0 else (1.2 - t) / 0.2
+                
+                val = int(24000 * saturated * fade_out)
                 data.append(val)
                 
         elif sound_type == "win":

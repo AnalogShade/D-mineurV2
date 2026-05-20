@@ -95,8 +95,8 @@ class DigitalDisplay:
 
     def draw(self, surface):
         # Fond sombre
-        pygame.draw.rect(surface, (12, 14, 22), self.rect, border_radius=6)
-        pygame.draw.rect(surface, (30, 36, 54), self.rect, width=1, border_radius=6)
+        pygame.draw.rect(surface, COLORS.get("DISPLAY_BG", (12, 14, 22)), self.rect, border_radius=6)
+        pygame.draw.rect(surface, COLORS.get("DISPLAY_BORDER", (30, 36, 54)), self.rect, width=1, border_radius=6)
         
         # Titre (ex: "MINES" ou "TIME")
         title_surf = self.title_font.render(self.title, True, COLORS["TEXT_MUTED"])
@@ -174,8 +174,8 @@ class CyberSlider:
 
     def draw(self, surface):
         # 1. Tracé de la piste (Track)
-        pygame.draw.rect(surface, (25, 30, 45), self.rect, border_radius=3)
-        pygame.draw.rect(surface, (45, 55, 75), self.rect, width=1, border_radius=3)
+        pygame.draw.rect(surface, COLORS.get("SLIDER_BG", (25, 30, 45)), self.rect, border_radius=3)
+        pygame.draw.rect(surface, COLORS.get("SLIDER_BORDER", (45, 55, 75)), self.rect, width=1, border_radius=3)
         
         # Remplissage néon de la partie gauche active
         filled_width = int(self.val * self.rect.width)
@@ -237,9 +237,11 @@ class CyberHelpButton:
         radius = self.rect.width // 2
         
         # Couleur progressive interpolée (Violet -> Cyan)
-        r = int(189 + (0 - 189) * self.glow_progress)
-        g = int(0 + (240 - 0) * self.glow_progress)
-        b = int(255 + (255 - 255) * self.glow_progress)
+        c_purple = COLORS.get("NEON_PURPLE", (189, 0, 255))
+        c_cyan = COLORS.get("NEON_CYAN", (0, 240, 255))
+        r = int(c_purple[0] + (c_cyan[0] - c_purple[0]) * self.glow_progress)
+        g = int(c_purple[1] + (c_cyan[1] - c_purple[1]) * self.glow_progress)
+        b = int(c_purple[2] + (c_cyan[2] - c_purple[2]) * self.glow_progress)
         current_color = (r, g, b)
         
         # Fond semi-transparent
